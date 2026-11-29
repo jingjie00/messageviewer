@@ -333,27 +333,30 @@ struct ConversationView: View {
     @ViewBuilder private func attachmentRow(_ attachment: Attachment, searchTerm: String) -> some View {
         switch attachment {
         case .available(let file):
-            Button {
-                preview.open(file, in: chat.files, snapshot: snapshot, store: store, loader: loader, onError: onError)
-            } label: {
-                if MediaKind(file) == .image {
-                    VStack(alignment: .leading, spacing: 4) {
+            let download = AttachmentDownloadButton(file: file, snapshot: snapshot, store: store, downloads: preview.downloads)
+            if MediaKind(file) == .image {
+                VStack(alignment: .leading, spacing: 4) {
+                    Button { openAttachment(file) } label: {
                         Thumbnail(file: file, loader: loader)
                             .frame(width: 190, height: 128)
                             .clipShape(.rect(cornerRadius: 8))
-                        if !searchTerm.isEmpty && file.name.localizedStandardContains(searchTerm) {
-                            highlighted(file.name, matching: searchTerm)
-                                .font(.caption)
-                                .lineLimit(2)
-                        }
                     }
-                } else {
-                    fileLabel(highlighted(file.name, matching: searchTerm), icon: MediaKind(file).symbol)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open \(file.name)")
+                    .help(file.name)
+                    .overlay(alignment: .topTrailing) { download }
+
+                    if !searchTerm.isEmpty && file.name.localizedStandardContains(searchTerm) {
+                        highlighted(file.name, matching: searchTerm)
+                            .font(.caption)
+                            .lineLimit(2)
+                    }
+                }
+            } else {
+                FileAttachmentCard(file: file, title: highlighted(file.name, matching: searchTerm), download: download) {
+                    openAttachment(file)
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open \(file.name)")
-            .help(file.name)
         case .missing(let name):
             fileLabel(Text("Missing · \(highlighted(name, matching: searchTerm))"), icon: "exclamationmark.circle")
                 .foregroundStyle(.secondary)
@@ -364,6 +367,10 @@ struct ConversationView: View {
             fileLabel(highlighted(attachment.name, matching: searchTerm), icon: "paperclip")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private func openAttachment(_ file: ArchivedFile) {
+        preview.open(file, in: chat.files, snapshot: snapshot, store: store, loader: loader, onError: onError)
     }
 
     private func fileLabel(_ name: Text, icon: String) -> some View {

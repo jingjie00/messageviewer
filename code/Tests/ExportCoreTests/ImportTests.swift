@@ -87,6 +87,32 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(conversation.messages.first?.timestamp.day.label, "09/03/2024")
     }
 
+    func testSaveAttachmentKeepsExistingFileAndRemovesStaging() throws {
+        let bytes = Data([1, 2, 3, 4])
+        let source = try zip([
+            ("_chat.txt", Data("[14/3/24, 10:00] Alex: <attached: Guide.zip>".utf8)),
+            ("Guide.zip", bytes)
+        ])
+        let (snapshot, conversation) = try open(source)
+        let attachment = try XCTUnwrap(conversation.files.first)
+        let destination = root.appendingPathComponent("Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let existing = destination.appendingPathComponent("Guide.zip")
+        let existingBytes = Data([99])
+        try existingBytes.write(to: existing)
+
+        let first = try store.saveAttachment(attachment, from: snapshot, to: destination)
+        let second = try store.saveAttachment(attachment, from: snapshot, to: destination)
+
+        XCTAssertEqual(first.lastPathComponent, "Guide (2).zip")
+        XCTAssertEqual(second.lastPathComponent, "Guide (3).zip")
+        XCTAssertEqual(try Data(contentsOf: existing), existingBytes)
+        XCTAssertEqual(try Data(contentsOf: first), bytes)
+        XCTAssertEqual(try Data(contentsOf: second), bytes)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path).sorted(),
+                       ["Guide (2).zip", "Guide (3).zip", "Guide.zip"])
+    }
+
     func testDeletedMarkersKeepTheirOwnRows() throws {
         let source = try zip([("_chat.txt", Data("""
         [14/3/24, 10:02] Alex: Before the marker

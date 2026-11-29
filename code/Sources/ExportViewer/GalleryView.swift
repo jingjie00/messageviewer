@@ -61,6 +61,7 @@ struct GalleryView: View {
                                     .buttonStyle(.plain)
                                     .accessibilityLabel("Open \(file.name)")
                                     .help(file.name)
+                                    .overlay(alignment: .topTrailing) { downloadButton(for: file) }
                                 }
                             }
                             .padding(.horizontal)
@@ -72,19 +73,9 @@ struct GalleryView: View {
                         ContentUnavailableView("No Other Files", systemImage: "doc")
                     } else {
                         List(documents) { file in
-                            Button { open(file) } label: {
-                                HStack {
-                                    Image(systemName: MediaKind(file).symbol)
-                                        .foregroundStyle(Color.viewerAccent)
-                                    Text(file.name).lineLimit(2)
-                                    Spacer()
-                                    Text(ByteCountFormatter.string(fromByteCount: Int64(clamping: file.size), countStyle: .file))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                .contentShape(Rectangle())
+                            FileAttachmentCard(file: file, title: Text(file.name), download: downloadButton(for: file)) {
+                                open(file)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -109,5 +100,9 @@ struct GalleryView: View {
 
     private func open(_ file: ArchivedFile) {
         preview.open(file, in: media, snapshot: snapshot, store: store, loader: loader) { error = $0 }
+    }
+
+    private func downloadButton(for file: ArchivedFile) -> AttachmentDownloadButton {
+        AttachmentDownloadButton(file: file, snapshot: snapshot, store: store, downloads: preview.downloads)
     }
 }

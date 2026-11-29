@@ -197,6 +197,7 @@ final class MediaPreview {
     var playback: Playback?
     var photoSelection: PhotoBrowser.Selection?
     var isOpening = false
+    let downloads = AttachmentDownload()
     @ObservationIgnored private var file: ExtractedFile?
     @ObservationIgnored private var job: Task<Void, Never>?
 
@@ -283,6 +284,7 @@ struct MediaPreviewHost: ViewModifier {
                 }
             }
             .onDisappear { preview.stop() }
+            .modifier(AttachmentDownloadHost(downloads: preview.downloads))
     }
 }
 

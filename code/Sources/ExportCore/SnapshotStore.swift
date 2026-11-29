@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import ZIPFoundation
 
@@ -139,13 +140,44 @@ public struct SnapshotStore: Sendable {
     }
 
     public func extract(_ file: ArchivedFile, from snapshot: Snapshot) throws -> ExtractedFile {
+        let directory = previews.appendingPathComponent(snapshot.id.uuidString, isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        return try extract(file, from: snapshot, in: directory)
+    }
+
+    public func saveAttachment(_ file: ArchivedFile, from snapshot: Snapshot, to directory: URL) throws -> URL {
+        let staging = directory.appendingPathComponent(".MessageViewer-\(UUID().uuidString)", isDirectory: true)
+        let extracted = try extract(file, from: snapshot, in: staging)
+        defer { extracted.remove() }
+
+        let name = file.name as NSString
+        let base = name.deletingPathExtension
+        let ext = name.pathExtension.isEmpty ? "" : ".\(name.pathExtension)"
+        var destination = directory.appendingPathComponent(file.name)
+        var suffix = 2
+        while true {
+            try Task.checkCancellation()
+            let code = extracted.url.withUnsafeFileSystemRepresentation { source in
+                destination.withUnsafeFileSystemRepresentation { target -> Int32 in
+                    guard let source, let target else { return EINVAL }
+                    return renamex_np(source, target, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
+                }
+            }
+            if code == 0 { return destination }
+            guard code == EEXIST else {
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(code), userInfo: [NSFilePathErrorKey: destination.path])
+            }
+            destination = directory.appendingPathComponent("\(base) (\(suffix))\(ext)")
+            suffix += 1
+        }
+    }
+
+    private func extract(_ file: ArchivedFile, from snapshot: Snapshot, in directory: URL) throws -> ExtractedFile {
         try Task.checkCancellation()
         let archive = try openArchive(archive(in: imported(snapshot.id)))
         guard let entry = archive.enumerated().first(where: { $0.offset == file.id })?.element,
               entry.path == file.path, entry.type == .file, entry.uncompressedSize == file.size,
               Self.isSafe(entry.path) else { throw ViewerError.attachmentUnavailable }
-        let directory = previews.appendingPathComponent(snapshot.id.uuidString, isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         do {
             try manager.createDirectory(at: directory, withIntermediateDirectories: true)
             let destination = directory.appendingPathComponent(file.name)

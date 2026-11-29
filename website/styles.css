@@ -337,14 +337,79 @@ mark {
   color: #261d12;
 }
 
-.attachment {
+.preview-file-card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: .5rem;
+  gap: .48rem;
+  padding: .35rem;
+  border-radius: .5rem;
+  background: #f4f5f1;
 }
 
-.attachment time { grid-column: 2; }
+.preview-file-icon {
+  display: grid;
+  width: 1.45rem;
+  height: 1.75rem;
+  padding-bottom: .22rem;
+  place-items: end center;
+  clip-path: polygon(0 0, 68% 0, 100% 26%, 100% 100%, 0 100%);
+  border-radius: .19rem;
+  background: #227d66;
+  color: white;
+  font-size: .65rem;
+  font-weight: 750;
+}
+
+.preview-file-name { font-weight: 650; }
+
+.preview-file-name small {
+  display: block;
+  margin-top: .12rem;
+  color: #5b5660;
+  font-size: .75rem;
+  font-weight: 400;
+}
+
+.preview-file-download {
+  display: grid;
+  width: 1.52rem;
+  height: 1.52rem;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  color: #246c5c;
+}
+
+.download-symbol {
+  position: relative;
+  width: .64rem;
+  height: .76rem;
+  border-bottom: .09rem solid currentColor;
+}
+
+.download-symbol::before,
+.download-symbol::after {
+  position: absolute;
+  left: 50%;
+  content: "";
+}
+
+.download-symbol::before {
+  width: .09rem;
+  height: .52rem;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.download-symbol::after {
+  bottom: .16rem;
+  width: .27rem;
+  height: .27rem;
+  border-right: .09rem solid currentColor;
+  border-bottom: .09rem solid currentColor;
+  transform: translateX(-50%) rotate(45deg);
+}
 
 .magnifier,
 .document-symbol,
