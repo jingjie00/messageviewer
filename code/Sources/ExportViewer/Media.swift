@@ -254,7 +254,7 @@ struct MediaPreviewHost: ViewModifier {
                 if preview.isOpening {
                     ProgressView("Opening attachment…")
                         .padding(12)
-                        .background(.regularMaterial, in: Capsule())
+                        .viewerControlSurface()
                         .padding()
                 }
             }

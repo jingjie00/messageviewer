@@ -43,18 +43,7 @@ struct ConversationView: View {
     var body: some View {
         let searchTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
         ScrollViewReader { proxy in
-            VStack(spacing: 0) {
-                if isSearching { searchBar }
-                List(chat.messages) { message in
-                    messageRow(message, searchTerm: searchTerm)
-                        .listRowInsets(EdgeInsets(top: 3, leading: 15, bottom: 3, trailing: 15))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .background(canvas)
-            }
+            conversationContent(searchTerm: searchTerm)
             .task(id: snapshot.id) {
                 if let last = chat.messages.last { jump = ScrollJump(messageID: last.id, anchor: .bottom) }
             }
@@ -109,7 +98,6 @@ struct ConversationView: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Search Chat", systemImage: "magnifyingglass") {
                     isSearching.toggle()
-                    searchFocused = isSearching
                     if !isSearching { query = "" }
                 }
                 .keyboardShortcut("f")
@@ -154,6 +142,41 @@ struct ConversationView: View {
         }
     }
 
+    @ViewBuilder
+    private func conversationContent(searchTerm: String) -> some View {
+        if #available(macOS 26.0, iOS 26.0, *) {
+            messageList(searchTerm: searchTerm)
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    if isSearching {
+                        searchBar
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .viewerControlSurface(interactive: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                    }
+                }
+                .background { canvas.backgroundExtensionEffect() }
+        } else {
+            VStack(spacing: 0) {
+                if isSearching { searchBar.padding(12).background(.bar) }
+                messageList(searchTerm: searchTerm)
+            }
+            .background(canvas)
+        }
+    }
+
+    private func messageList(searchTerm: String) -> some View {
+        List(chat.messages) { message in
+            messageRow(message, searchTerm: searchTerm)
+                .listRowInsets(EdgeInsets(top: 3, leading: 15, bottom: 3, trailing: 15))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+    }
+
     private var canvas: Color {
         scheme == .dark ? Color(red: 0.075, green: 0.115, blue: 0.105)
                         : Color(red: 0.945, green: 0.944, blue: 0.917)
@@ -194,8 +217,7 @@ struct ConversationView: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
-        .padding(12)
-        .background(.bar)
+        .onAppear { searchFocused = true }
     }
 
     private func goToMatch(_ step: Int) {

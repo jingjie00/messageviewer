@@ -6,6 +6,17 @@ extension Color {
     static let viewerAccent = Color(red: 0.13, green: 0.49, blue: 0.40)
 }
 
+extension View {
+    @ViewBuilder
+    func viewerControlSurface(interactive: Bool = false) -> some View {
+        if #available(macOS 26.0, iOS 26.0, *) {
+            glassEffect(.regular.interactive(interactive), in: Capsule())
+        } else {
+            background(.regularMaterial, in: Capsule())
+        }
+    }
+}
+
 @main
 struct ExportViewerApp: App {
     var body: some Scene {
@@ -103,8 +114,7 @@ struct ViewerRoot: View {
                     Text("Choose a ZIP file from Files.")
                     #endif
                 } actions: {
-                    Button("Import ZIP…") { isPicking = true }
-                        .disabled(!model.canImport)
+                    importButton
                 }
             }
         }
@@ -165,6 +175,17 @@ struct ViewerRoot: View {
         }
     }
 
+    @ViewBuilder
+    private var importButton: some View {
+        let button = Button("Import ZIP…") { isPicking = true }
+            .disabled(!model.canImport)
+        if #available(macOS 26.0, iOS 26.0, *) {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.borderedProminent)
+        }
+    }
+
     private func snapshotRow(_ snapshot: Snapshot) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "bubble.left.fill")
@@ -202,7 +223,9 @@ struct ViewerRoot: View {
                 .help("Cancel import")
         }
         .padding(12)
-        .background(.bar)
+        .viewerControlSurface(interactive: true)
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
     }
 }
 

@@ -10,6 +10,10 @@
           {
             "key": "Content-Disposition",
             "value": "attachment; filename=\"Message-Viewer-macOS-arm64.zip\""
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
           }
         ]
       }

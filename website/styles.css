@@ -273,8 +273,12 @@ h1 span { color: var(--accent); }
   align-items: center;
   gap: .53rem;
   min-height: 2.15rem;
+  margin: .35rem .65rem .5rem;
   padding: .38rem .9rem;
-  border-block: 1px solid #eeeaf4;
+  border: 1px solid #e5dfef;
+  border-radius: 999px;
+  background: #fbf9ff;
+  box-shadow: 0 3px 10px #35237312;
   color: #514763;
   font-size: .82rem;
 }
