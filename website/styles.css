@@ -561,6 +561,17 @@ h3,
 .install-note p,
 .install-note ol { margin-top: .65rem; }
 
+.install-command {
+  max-width: 100%;
+  margin: .65rem 0 0;
+  overflow-x: auto;
+  padding: .75rem 1rem;
+  border: 1px solid #ded3f1;
+  border-radius: .5rem;
+  background: #f9f8ff;
+  color: var(--accent);
+}
+
 .install-note ol {
   display: block;
   margin-bottom: .65rem;
