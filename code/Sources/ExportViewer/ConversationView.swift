@@ -330,7 +330,7 @@ struct ConversationView: View {
         switch attachment {
         case .available(let file):
             Button {
-                preview.open(file, snapshot: snapshot, store: store, onError: onError)
+                preview.open(file, in: chat.files, snapshot: snapshot, store: store, loader: loader, onError: onError)
             } label: {
                 if MediaKind(file) == .image {
                     VStack(alignment: .leading, spacing: 4) {

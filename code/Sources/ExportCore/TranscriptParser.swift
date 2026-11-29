@@ -74,6 +74,7 @@ enum TranscriptParser {
         var senders: Set<String> = []
         var containsGroupNotice = false
         var linkedFiles: Set<Int> = []
+        var orderedFiles: [ArchivedFile] = []
         var pending: (timestamp: LocalTimestamp, sender: String?, text: [String])?
         var preamble: [String] = []
 
@@ -83,7 +84,7 @@ enum TranscriptParser {
             for candidates in [byPath[path], byName[name]] {
                 if let candidates {
                     if candidates.count == 1, let file = candidates.first {
-                        linkedFiles.insert(file.id)
+                        if linkedFiles.insert(file.id).inserted { orderedFiles.append(file) }
                         return .available(file)
                     }
                     return .ambiguous(name)
@@ -173,8 +174,9 @@ enum TranscriptParser {
         }
         guard let pending else { throw ViewerError.invalidTranscript }
         try append(pending)
-        return Conversation(messages: messages, files: files,
-                            unlinkedFiles: files.filter { !linkedFiles.contains($0.id) },
+        let unlinkedFiles = files.filter { !linkedFiles.contains($0.id) }
+        return Conversation(messages: messages, files: orderedFiles + unlinkedFiles,
+                            unlinkedFiles: unlinkedFiles,
                             participants: TranscriptParticipants(senders: senders, containsGroupNotice: containsGroupNotice))
     }
 

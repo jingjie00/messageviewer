@@ -16,6 +16,23 @@ final class ImportTests: XCTestCase {
         _ = try store.start()
     }
 
+    func testAttachmentsFollowChatOrderWithUnlinkedFilesLast() throws {
+        let source = try zip([
+            ("_chat.txt", Data("""
+            [14/3/24, 10:01] Alex: <attached: second.png>
+            [14/3/24, 10:02] Bea: Caption
+            <attached: first.png>
+            [14/3/24, 10:03] Alex: <attached: second.png>
+            """.utf8)),
+            ("first.png", Data([1])),
+            ("unlinked.png", Data([2])),
+            ("second.png", Data([3]))
+        ])
+        let (_, conversation) = try open(source)
+        XCTAssertEqual(conversation.files.map(\.name), ["second.png", "first.png", "unlinked.png"])
+        XCTAssertEqual(conversation.unlinkedFiles.map(\.name), ["unlinked.png"])
+    }
+
     override func tearDownWithError() throws {
         try FileManager.default.removeItem(at: root)
     }

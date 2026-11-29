@@ -108,6 +108,6 @@ struct GalleryView: View {
     }
 
     private func open(_ file: ArchivedFile) {
-        preview.open(file, snapshot: snapshot, store: store) { error = $0 }
+        preview.open(file, in: media, snapshot: snapshot, store: store, loader: loader) { error = $0 }
     }
 }

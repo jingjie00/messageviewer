@@ -28,7 +28,24 @@ enum MediaKind {
     }
 }
 
+func downsamplePhoto(at url: URL, maxPixelSize: Int) -> CGImage? {
+    let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions) else { return nil }
+    let options = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        kCGImageSourceShouldCacheImmediately: true
+    ] as CFDictionary
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+}
+
 actor ThumbnailLoader {
+    private struct Key: Hashable {
+        let fileID: ArchivedFile.ID
+        let maxPixelSize: Int
+    }
+
     private struct Cached {
         let image: CGImage
         let cost: Int
@@ -38,7 +55,7 @@ actor ThumbnailLoader {
     private let store: SnapshotStore
     private let snapshot: Snapshot
     private let capacity = 16 * 1024 * 1024
-    private var cache: [Int: Cached] = [:]
+    private var cache: [Key: Cached] = [:]
     private var cacheCost = 0
     private var sequence = 0
     private var active = 0
@@ -49,67 +66,59 @@ actor ThumbnailLoader {
         self.snapshot = snapshot
     }
 
-    func image(for file: ArchivedFile) async -> CGImage? {
+    func image(for file: ArchivedFile, maxPixelSize: Int) async -> CGImage? {
         guard !Task.isCancelled else { return nil }
-        if let image = cached(file.id) { return image }
+        let key = Key(fileID: file.id, maxPixelSize: maxPixelSize)
+        if let image = cached(key) { return image }
         guard await acquire() else { return nil }
         defer { release() }
         guard !Task.isCancelled else { return nil }
-        if let image = cached(file.id) { return image }
+        if let image = cached(key) { return image }
         let store = store
         let snapshot = snapshot
-        let pixelLimit = 768
         do {
             let image = try await offMain { () -> CGImage? in
                 let media = try store.extract(file, from: snapshot)
                 defer { media.remove() }
                 switch MediaKind(file) {
                 case .image:
-                    let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
-                    guard let source = CGImageSourceCreateWithURL(media.url as CFURL, sourceOptions) else { return nil }
-                    let options = [
-                        kCGImageSourceCreateThumbnailFromImageAlways: true,
-                        kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceThumbnailMaxPixelSize: pixelLimit,
-                        kCGImageSourceShouldCacheImmediately: true
-                    ] as CFDictionary
-                    return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+                    return downsamplePhoto(at: media.url, maxPixelSize: maxPixelSize)
                 case .video:
                     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: media.url))
                     generator.appliesPreferredTrackTransform = true
-                    generator.maximumSize = CGSize(width: pixelLimit, height: pixelLimit)
+                    generator.maximumSize = CGSize(width: maxPixelSize, height: maxPixelSize)
                     return try await generator.image(at: .zero).image
                 case .audio, .document:
                     return nil
                 }
             }
             try Task.checkCancellation()
-            if let image { insert(image, for: file.id) }
+            if let image { insert(image, for: key) }
             return image
         } catch {
             return nil
         }
     }
 
-    private func cached(_ id: Int) -> CGImage? {
-        guard var entry = cache[id] else { return nil }
+    private func cached(_ key: Key) -> CGImage? {
+        guard var entry = cache[key] else { return nil }
         sequence += 1
         entry.used = sequence
-        cache[id] = entry
+        cache[key] = entry
         return entry.image
     }
 
-    private func insert(_ image: CGImage, for id: Int) {
+    private func insert(_ image: CGImage, for key: Key) {
         let cost = image.bytesPerRow * image.height
         guard cost <= capacity else { return }
-        if let old = cache.removeValue(forKey: id) { cacheCost -= old.cost }
+        if let old = cache.removeValue(forKey: key) { cacheCost -= old.cost }
         while cacheCost + cost > capacity,
               let oldest = cache.min(by: { $0.value.used < $1.value.used }) {
             cacheCost -= oldest.value.cost
             cache.removeValue(forKey: oldest.key)
         }
         sequence += 1
-        cache[id] = Cached(image: image, cost: cost, used: sequence)
+        cache[key] = Cached(image: image, cost: cost, used: sequence)
         cacheCost += cost
     }
 
@@ -145,6 +154,7 @@ actor ThumbnailLoader {
 struct Thumbnail: View {
     let file: ArchivedFile
     let loader: ThumbnailLoader
+    var maxPixelSize = 768
     @State private var image: CGImage?
 
     var body: some View {
@@ -165,7 +175,7 @@ struct Thumbnail: View {
             .clipped()
         }
         .task(id: file.id) {
-            let result = await loader.image(for: file)
+            let result = await loader.image(for: file, maxPixelSize: maxPixelSize)
             if !Task.isCancelled { image = result }
         }
         .onDisappear { image = nil }
@@ -185,18 +195,28 @@ final class MediaPreview {
 
     var quickLook: URL?
     var playback: Playback?
+    var photoSelection: PhotoBrowser.Selection?
     var isOpening = false
     @ObservationIgnored private var file: ExtractedFile?
     @ObservationIgnored private var job: Task<Void, Never>?
 
-    func open(_ attachment: ArchivedFile, snapshot: Snapshot, store: SnapshotStore,
+    func open(_ attachment: ArchivedFile, in files: [ArchivedFile], snapshot: Snapshot,
+              store: SnapshotStore, loader: ThumbnailLoader,
               onError: @escaping (String) -> Void) {
-        guard !isOpening, file == nil else { return }
+        guard !isOpening, file == nil, photoSelection == nil else { return }
+        let kind = MediaKind(attachment)
+        if kind == .image {
+            let photos = files.filter { MediaKind($0) == .image }
+            let index = photos.firstIndex { $0.id == attachment.id }
+            photoSelection = PhotoBrowser.Selection(files: index == nil ? [attachment] : photos,
+                                                    initialIndex: index ?? 0, snapshot: snapshot,
+                                                    store: store, loader: loader)
+            return
+        }
         isOpening = true
         job = Task {
             defer { isOpening = false }
             do {
-                let kind = MediaKind(attachment)
                 let (extracted, playable) = try await offMain {
                     let media = try store.extract(attachment, from: snapshot)
                     let isPlayable: Bool
@@ -234,6 +254,7 @@ final class MediaPreview {
         playback?.player.pause()
         playback = nil
         quickLook = nil
+        photoSelection = nil
         cleanup()
     }
 }
@@ -249,6 +270,9 @@ struct MediaPreviewHost: ViewModifier {
             }
             .sheet(item: $preview.playback, onDismiss: preview.cleanup) { item in
                 PlaybackView(item: item)
+            }
+            .sheet(item: $preview.photoSelection) { selection in
+                PhotoBrowser(selection: selection)
             }
             .overlay(alignment: .bottom) {
                 if preview.isOpening {
