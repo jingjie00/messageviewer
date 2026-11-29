@@ -9,7 +9,7 @@ Visit the [Message Viewer website](https://the-message-viewer.web.app/) for the 
 ### Install with Homebrew
 
 ```sh
-brew install --cask jingjie00/tap/message-viewer
+brew install jingjie00/tap/message-viewer
 ```
 
 Homebrew installs the app in Applications. For the short command `brew install message-viewer`, first add the tap and trust its cask once.
