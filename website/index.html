@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Open WhatsApp chat exports on your Mac. Read messages, search conversations, and browse attachments with Message Viewer.">
+  <meta name="theme-color" content="#f9f8ff">
+  <title>Message Viewer for Mac</title>
+  <link rel="canonical" href="https://the-message-viewer.web.app/">
+  <link rel="icon" href="assets/message-viewer.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/message-viewer.png" width="40" height="40" alt="">
+        <span>Message Viewer</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">Guide</a>
+        <a href="https://github.com/jingjie00/messageviewr">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="shell hero" aria-labelledby="intro-title">
+      <div class="intro">
+        <p class="platform">Native macOS app</p>
+        <h1 id="intro-title">Your chats,<br><span>ready to revisit.</span></h1>
+        <p class="lede">Open a WhatsApp export ZIP and read it as a conversation. Search old messages, revisit photos, and open attachments. Your chats stay on your Mac.</p>
+        <div class="hero-actions">
+          <a class="button" href="downloads/Message-Viewer-macOS-arm64.zip" download>Download for Mac</a>
+          <a class="guide-link" href="#how-it-works">See how it works</a>
+        </div>
+        <p class="requirements">Apple silicon · macOS 14 or later</p>
+      </div>
+
+      <figure class="preview" aria-label="Illustrative Message Viewer preview showing a search match and an attachment in a sample conversation">
+        <div class="window" aria-hidden="true">
+          <div class="window-bar">
+            <div class="window-dots"><i></i><i></i><i></i></div>
+            <span>Message Viewer</span>
+          </div>
+          <div class="window-body">
+            <div class="preview-sidebar">
+              <p class="preview-sidebar-title">Chats</p>
+              <div class="preview-chat current">
+                <span class="avatar">M</span>
+                <span>Maya Chen<small>From Alex</small></span>
+              </div>
+              <div class="preview-chat">
+                <span class="avatar second">W</span>
+                <span>Weekend plans<small>From Alex</small></span>
+              </div>
+            </div>
+            <div class="preview-conversation">
+              <div class="preview-title"><strong>Maya Chen</strong><small>From Alex</small></div>
+              <div class="preview-search"><span class="magnifier"></span><span>coffee</span><small>1 of 1</small></div>
+              <div class="preview-messages">
+                <span class="date">14/03/2024</span>
+                <div class="bubble received">Still up for <mark>coffee</mark> on Saturday?<time>10:04</time></div>
+                <div class="bubble sent">Absolutely. I found a spot near the park.<time>10:06</time></div>
+                <div class="bubble received attachment"><span class="document-symbol"></span><span>Weekend plans.pdf</span><time>10:08</time></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <section id="features" class="shell features" aria-labelledby="features-title">
+      <h2 id="features-title">Find what you came back for</h2>
+      <div class="feature-list">
+        <article>
+          <span class="feature-mark" aria-hidden="true"><span class="magnifier"></span></span>
+          <h3>Search in context</h3>
+          <p>Jump to a matching message and see the exact words highlighted in yellow.</p>
+        </article>
+        <article>
+          <span class="feature-mark" aria-hidden="true"><span class="document-symbol"></span></span>
+          <h3>Keep media close</h3>
+          <p>Open photos and files from their messages or browse attachments in the gallery.</p>
+        </article>
+        <article>
+          <span class="feature-mark" aria-hidden="true"><span class="lock-symbol"></span></span>
+          <h3>Keep chats on your Mac</h3>
+          <p>Each import is a private local copy that you can reopen offline.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="shell how" aria-labelledby="how-title">
+      <div class="how-inner">
+        <h2 id="how-title">Getting started</h2>
+        <ol>
+          <li><strong>Install Message Viewer</strong><p>Unzip the download, move Message Viewer to Applications, then open it.</p></li>
+          <li><strong>Export a WhatsApp chat</strong><p>Use WhatsApp’s Export Chat option. Include media if you want the attachments.</p></li>
+          <li><strong>Import your ZIP</strong><p>Drop the chat ZIP into Message Viewer or choose Import ZIP. Select your name to put your messages on the right.</p></li>
+          <li><strong>Find messages and media</strong><p>Press Command-F to search for a word or filename. Open Media Gallery to browse attachments.</p></li>
+        </ol>
+        <p class="install-note">This build uses ad hoc signing. If macOS asks for approval when you open it, see <a href="https://support.apple.com/en-us/102445">Apple’s app-opening guidance</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="shell site-footer">
+    <span>Message Viewer</span>
+    <div class="footer-links">
+      <a href="https://the-message-viewer.web.app/">the-message-viewer.web.app</a>
+      <a href="https://github.com/jingjie00/messageviewr">GitHub repository</a>
+    </div>
+  </footer>
+</body>
+</html>

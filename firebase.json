@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "site": "the-message-viewer",
+    "public": "website",
+    "ignore": ["**/.*"],
+    "headers": [
+      {
+        "source": "/downloads/Message-Viewer-macOS-arm64.zip",
+        "headers": [
+          {
+            "key": "Content-Disposition",
+            "value": "attachment; filename=\"Message-Viewer-macOS-arm64.zip\""
+          }
+        ]
+      }
+    ]
+  }
+}

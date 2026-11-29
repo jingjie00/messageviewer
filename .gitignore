@@ -1,0 +1,6 @@
+.DS_Store
+.firebase/
+firebase-debug.log*
+*.app/
+*.zip
+!/website/downloads/Message-Viewer-macOS-arm64.zip
