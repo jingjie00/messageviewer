@@ -68,7 +68,10 @@ struct ConversationView: View {
                     let result = try await offMain { try chat.matchIDs(for: searchTerm) }
                     try Task.checkCancellation()
                     matches = result
-                    if let first = result.first { jump = ScrollJump(messageID: first, anchor: .center) }
+                    if let latest = result.last {
+                        matchIndex = result.count - 1
+                        jump = ScrollJump(messageID: latest, anchor: .center)
+                    }
                 } catch {}
             }
         }
@@ -201,10 +204,11 @@ struct ConversationView: View {
                 .focused($searchFocused)
                 .onSubmit { goToMatch(1) }
             if !query.isEmpty {
-                Text(matches.isEmpty ? "0 results" : "\(matchIndex + 1) of \(matches.count)")
+                Text(matches.isEmpty ? "0 results" : "\(matchIndex + 1)/\(matches.count)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize()
+                    .accessibilityLabel(matches.isEmpty ? "No results" : "Result \(matchIndex + 1) of \(matches.count)")
             }
             Button("Previous Match", systemImage: "chevron.up") { goToMatch(-1) }
                 .disabled(matches.isEmpty)
