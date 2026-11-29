@@ -443,7 +443,7 @@ h2 {
 }
 
 h3,
-.how strong {
+.how-inner > ol > li > strong {
   font-size: 1.1rem;
   font-weight: 720;
   letter-spacing: -.02em;
@@ -488,6 +488,16 @@ h3,
 }
 
 .install-note a { color: var(--accent); }
+
+.install-note p,
+.install-note ol { margin-top: .65rem; }
+
+.install-note ol {
+  display: block;
+  margin-bottom: .65rem;
+}
+
+.install-note li + li { margin-top: .35rem; }
 
 .site-footer {
   display: flex;

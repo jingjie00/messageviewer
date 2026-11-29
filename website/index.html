@@ -34,7 +34,7 @@
         <p class="lede">Open a WhatsApp export ZIP and read it as a conversation. Search old messages, revisit photos, and open attachments. Your chats stay on your Mac.</p>
         <div class="hero-actions">
           <a class="button" href="downloads/Message-Viewer-macOS-arm64.zip" download>Download for Mac</a>
-          <a class="guide-link" href="#how-it-works">See how it works</a>
+          <a class="guide-link" href="#first-launch">macOS first launch help</a>
         </div>
         <p class="requirements">Apple silicon · macOS 14 or later</p>
       </div>
@@ -102,7 +102,17 @@
           <li><strong>Import your ZIP</strong><p>Drop the chat ZIP into Message Viewer or choose Import ZIP. Select your name to put your messages on the right.</p></li>
           <li><strong>Find messages and media</strong><p>Press Command-F to search for a word or filename. Open Media Gallery to browse attachments.</p></li>
         </ol>
-        <p class="install-note">This build uses ad hoc signing. If macOS asks for approval when you open it, see <a href="https://support.apple.com/en-us/102445">Apple’s app-opening guidance</a>.</p>
+        <section id="first-launch" class="install-note" aria-labelledby="first-launch-title">
+          <h3 id="first-launch-title">If macOS blocks the first launch</h3>
+          <p>This build uses ad hoc signing. It has no Apple Developer ID signature or Apple notarization, so macOS may say it can’t verify the developer or check the app for malicious software.</p>
+          <p>Follow these steps only if you downloaded the app from this site and trust the download.</p>
+          <ol>
+            <li>Unzip the download, move <strong>Message Viewer.app</strong> to <strong>Applications</strong>, and try opening it from Finder.</li>
+            <li>Dismiss the alert. In <strong>System Settings</strong>, select <strong>Privacy &amp; Security</strong> and scroll to <strong>Security</strong>.</li>
+            <li>Click <strong>Open Anyway</strong> for Message Viewer, confirm when prompted, and authenticate if asked.</li>
+          </ol>
+          <p>macOS remembers your choice for this app. If the button is missing, try opening the app again and return to Settings. Stop if macOS says the app is damaged or will damage your computer. <a href="https://support.apple.com/en-us/102445">Read Apple’s guidance on opening apps safely</a>.</p>
+        </section>
       </div>
     </section>
   </main>
