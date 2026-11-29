@@ -21,6 +21,10 @@ enum TranscriptParser {
     )
     private static let directions = CharacterSet(charactersIn: "\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2066}\u{2067}\u{2068}\u{2069}\u{FEFF}")
     private static let markerPadding = directions.union(.whitespaces)
+    private static let deletedMarkers: Set<String> = [
+        "<message is deleted>", "<this message was deleted>",
+        "this message was deleted", "you deleted this message"
+    ]
     private static let systemEvents = try! NSRegularExpression(
         pattern: #"^(?:messages and calls are end-to-end encrypted\b|you (?:created|joined|left) (?:this |the )?group\b|you (?:added|removed|blocked|unblocked)\b|(?:your )?security code (?:with|for)\b|you changed (?:the |this group’s |this group's )|.+ (?:was added|was removed|left the group|joined using (?:this|the) group.s invite link|created (?:this |the )?group|changed the (?:group )?(?:subject|description|photo|icon)|added you|removed you)(?:[.!]|\s|$))"#,
         options: [.caseInsensitive]
@@ -88,10 +92,10 @@ enum TranscriptParser {
             return .missing(name)
         }
 
-        func append(_ record: (timestamp: LocalTimestamp, sender: String?, text: [String])) throws {
+        func appendBody(_ lines: ArraySlice<String>, timestamp: LocalTimestamp, sender: String?) throws {
             var attachments: [Attachment] = []
             var body: [String] = []
-            for line in record.text {
+            for line in lines {
                 try Task.checkCancellation()
                 let trimmed = line.trimmingCharacters(in: markerPadding)
                 if let candidate = captures(androidAttachment, trimmed)?.first {
@@ -121,9 +125,31 @@ enum TranscriptParser {
                 if !caption.isEmpty { body.append(caption) }
             }
             messages.append(ChatMessage(
-                id: messages.count, timestamp: record.timestamp, sender: record.sender,
-                text: body.joined(separator: "\n"), attachments: attachments
+                id: messages.count, timestamp: timestamp, sender: sender,
+                text: body.joined(separator: "\n"), attachments: attachments, isDeleted: false
             ))
+        }
+
+        func append(_ record: (timestamp: LocalTimestamp, sender: String?, text: [String])) throws {
+            var start = record.text.startIndex
+            for index in record.text.indices {
+                try Task.checkCancellation()
+                let marker = record.text[index].trimmingCharacters(in: markerPadding)
+                guard deletedMarkers.contains(marker.lowercased()) else { continue }
+                let preceding = record.text[start..<index]
+                if preceding.contains(where: { !$0.trimmingCharacters(in: markerPadding).isEmpty }) {
+                    try appendBody(preceding, timestamp: record.timestamp, sender: record.sender)
+                }
+                messages.append(ChatMessage(
+                    id: messages.count, timestamp: record.timestamp, sender: record.sender,
+                    text: marker, attachments: [], isDeleted: true
+                ))
+                start = index + 1
+            }
+            let remaining = record.text[start...]
+            if start == record.text.startIndex || remaining.contains(where: { !$0.trimmingCharacters(in: markerPadding).isEmpty }) {
+                try appendBody(remaining, timestamp: record.timestamp, sender: record.sender)
+            }
         }
 
         for line in lines(in: text) {

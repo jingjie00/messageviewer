@@ -70,6 +70,27 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(conversation.messages.first?.timestamp.day.label, "09/03/2024")
     }
 
+    func testDeletedMarkersKeepTheirOwnRows() throws {
+        let source = try zip([("_chat.txt", Data("""
+        [14/3/24, 10:02] Alex: Before the marker
+        \u{200e}<message is deleted>\u{200f}
+        After the marker
+        [14/3/24, 10:03] Bea: <message is deleted>
+        [14/3/24, 10:04] Alex: A literal mention of <message is deleted> stays here.
+        14/3/24, 10:05 - Bea: This message was deleted
+        """.utf8))])
+        let (_, conversation) = try open(source)
+
+        XCTAssertEqual(conversation.messages.map(\.id), Array(0..<6))
+        XCTAssertEqual(conversation.messages.map(\.text), [
+            "Before the marker", "<message is deleted>", "After the marker", "<message is deleted>",
+            "A literal mention of <message is deleted> stays here.", "This message was deleted"
+        ])
+        XCTAssertEqual(conversation.messages.filter(\.isDeleted).map(\.id), [1, 3, 5])
+        XCTAssertEqual(conversation.messages[1].timestamp.time, "10:02")
+        XCTAssertEqual(conversation.senders, ["Alex", "Bea"])
+    }
+
     func testAndroidAndDateChoice() throws {
         let source = try zip([
             ("WhatsApp Chat with Group.txt", Data("""

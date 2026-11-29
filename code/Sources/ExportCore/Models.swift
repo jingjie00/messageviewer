@@ -58,6 +58,7 @@ public struct ChatMessage: Identifiable, Sendable {
     public let sender: String?
     public let text: String
     public let attachments: [Attachment]
+    public let isDeleted: Bool
 
     public var isSystem: Bool { sender == nil }
 }

@@ -2,6 +2,8 @@ import ExportCore
 import SwiftUI
 
 struct ConversationView: View {
+    private static let linkDetector = try! NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     let snapshot: Snapshot
     let chat: Conversation
     let store: SnapshotStore
@@ -207,7 +209,7 @@ struct ConversationView: View {
         let startsDay = previous?.timestamp.day != message.timestamp.day
         let sentByYou = message.sender != nil && message.sender == snapshot.ownSender
         let senderMatches = !searchTerm.isEmpty && message.sender?.localizedStandardContains(searchTerm) == true
-        let showSender = senderMatches || (!sentByYou && (startsDay || previous?.sender != message.sender))
+        let showSender = senderMatches || (!sentByYou && (startsDay || previous?.isDeleted == true || previous?.sender != message.sender))
         return VStack(spacing: 6) {
             if startsDay {
                 Text(message.timestamp.day.label)
@@ -220,15 +222,21 @@ struct ConversationView: View {
                     .padding(.vertical, 8)
                     .accessibilityAddTraits(.isHeader)
             }
-            if message.isSystem && message.attachments.isEmpty {
-                highlighted(message.text, matching: searchTerm)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(box(selected: selectedMatch == message.id, color: incoming.opacity(0.6)))
-                    .frame(maxWidth: .infinity)
+            if message.isDeleted || (message.isSystem && message.attachments.isEmpty) {
+                VStack(spacing: 3) {
+                    highlighted(message.text, matching: searchTerm, detectLinks: !message.isDeleted)
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                    if message.isDeleted {
+                        Text(message.timestamp.time)
+                            .font(.caption2.monospacedDigit())
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(box(selected: selectedMatch == message.id, color: incoming.opacity(0.6)))
+                .frame(maxWidth: .infinity)
             } else {
                 HStack(alignment: .top, spacing: 0) {
                     if sentByYou || message.isSystem { Spacer(minLength: 35) }
@@ -242,7 +250,7 @@ struct ConversationView: View {
                             attachmentRow(message.attachments[index], searchTerm: searchTerm)
                         }
                         if !message.text.isEmpty {
-                            highlighted(message.text, matching: searchTerm)
+                            highlighted(message.text, matching: searchTerm, detectLinks: true)
                                 .lineSpacing(2)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -266,12 +274,20 @@ struct ConversationView: View {
         }
     }
 
-    private func highlighted(_ text: String, matching term: String) -> Text {
-        guard !term.isEmpty, let firstMatch = text.localizedStandardRange(of: term) else {
-            return Text(verbatim: text)
-        }
+    private func highlighted(_ text: String, matching term: String, detectLinks: Bool = false) -> Text {
+        let firstMatch = term.isEmpty ? nil : text.localizedStandardRange(of: term)
+        guard detectLinks || firstMatch != nil else { return Text(verbatim: text) }
         var styled = AttributedString(text)
-        var nextMatch: Range<String.Index>? = firstMatch
+        if detectLinks {
+            for match in Self.linkDetector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                guard let url = match.url,
+                      let sourceRange = Range(match.range, in: text),
+                      let range = Range(sourceRange, in: styled) else { continue }
+                styled[range].link = url
+                styled[range].swiftUI.underlineStyle = .single
+            }
+        }
+        var nextMatch = firstMatch
         while let match = nextMatch, !match.isEmpty {
             if let range = Range(match, in: styled) {
                 styled[range].swiftUI.backgroundColor = .yellow
